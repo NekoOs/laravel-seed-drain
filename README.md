@@ -159,6 +159,29 @@ php artisan seed:drain:doctor
 php artisan seed:drain:doctor --queue=core --queue=demo
 ```
 
+## Events and Conditional Skip
+
+The package dispatches events during drain execution:
+
+- `NekoOs\LaravelSeedDrain\Events\SeedDrainStarting`
+- `NekoOs\LaravelSeedDrain\Events\SeederRunning`
+- `NekoOs\LaravelSeedDrain\Events\SeederSkipped`
+- `NekoOs\LaravelSeedDrain\Events\SeederSucceeded`
+- `NekoOs\LaravelSeedDrain\Events\SeederFailed`
+- `NekoOs\LaravelSeedDrain\Events\SeedDrainFinished`
+
+You can skip a seeder conditionally from a listener:
+
+```php
+use NekoOs\LaravelSeedDrain\Events\SeederRunning;
+
+Event::listen(SeederRunning::class, function (SeederRunning $event): void {
+    if (app()->environment('production') && str_contains($event->seeder, 'Demo')) {
+        $event->skip();
+    }
+});
+```
+
 ## Recommended Automation
 
 Development:

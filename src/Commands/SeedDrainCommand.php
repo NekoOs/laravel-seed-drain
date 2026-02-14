@@ -6,7 +6,14 @@ use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Contracts\Events\Dispatcher;
 use NekoOs\LaravelSeedDrain\Core\QueueManager;
+use NekoOs\LaravelSeedDrain\Events\SeederFailed;
+use NekoOs\LaravelSeedDrain\Events\SeederRunning;
+use NekoOs\LaravelSeedDrain\Events\SeederSkipped;
+use NekoOs\LaravelSeedDrain\Events\SeederSucceeded;
+use NekoOs\LaravelSeedDrain\Events\SeedDrainFinished;
+use NekoOs\LaravelSeedDrain\Events\SeedDrainStarting;
 use Throwable;
 
 class SeedDrainCommand extends Command
@@ -26,7 +33,7 @@ class SeedDrainCommand extends Command
 
     protected $description = 'Drain queued seeders registered during migrations.';
 
-    public function handle(QueueManager $manager, CacheFactory $cacheFactory): int
+    public function handle(QueueManager $manager, CacheFactory $cacheFactory, Dispatcher $events): int
     {
         if (! $this->confirmToProceed()) {
             return self::FAILURE;
@@ -43,6 +50,7 @@ class SeedDrainCommand extends Command
         $continueOnFailure = (bool) $this->option('continue-on-failure');
         $dedupe = (bool) $this->option('dedupe');
         $dryRun = (bool) $this->option('dry-run');
+        $events->dispatch(new SeedDrainStarting($targetQueues, $dryRun, $dedupe));
 
         try {
             if ($this->option('clear')) {
@@ -50,6 +58,15 @@ class SeedDrainCommand extends Command
                     $manager->clear($queue);
                     $this->line("Cleared queue: <info>$queue</info>");
                 }
+
+                $events->dispatch(new SeedDrainFinished(
+                    status: 'cleared',
+                    queues: $targetQueues,
+                    executedCountByQueue: [],
+                    skippedCountByQueue: [],
+                    failed: [],
+                    dryRun: $dryRun,
+                ));
 
                 return self::SUCCESS;
             }
@@ -75,6 +92,14 @@ class SeedDrainCommand extends Command
 
             if (collect($plannedByQueue)->flatten()->isEmpty()) {
                 $this->info('No queued seeders found for the selected queue(s).');
+                $events->dispatch(new SeedDrainFinished(
+                    status: 'empty',
+                    queues: $targetQueues,
+                    executedCountByQueue: [],
+                    skippedCountByQueue: [],
+                    failed: [],
+                    dryRun: $dryRun,
+                ));
 
                 return self::SUCCESS;
             }
@@ -82,6 +107,7 @@ class SeedDrainCommand extends Command
             $this->line('Selected queues: <info>'.implode(', ', $targetQueues).'</info>');
 
             $executedCountByQueue = [];
+            $skippedCountByQueue = [];
             $failed = [];
 
             foreach ($plannedByQueue as $queue => $seeders) {
@@ -93,6 +119,16 @@ class SeedDrainCommand extends Command
                 $this->line("Queue <info>$queue</info>:");
 
                 foreach ($seeders as $seeder) {
+                    $runningEvent = new SeederRunning($queue, $seeder, $dryRun);
+                    $events->dispatch($runningEvent);
+
+                    if ($runningEvent->skip) {
+                        $skippedCountByQueue[$queue] = ($skippedCountByQueue[$queue] ?? 0) + 1;
+                        $this->line("  - skipped $seeder");
+                        $events->dispatch(new SeederSkipped($queue, $seeder, $dryRun));
+                        continue;
+                    }
+
                     if ($dryRun) {
                         $this->line("  - [dry-run] $seeder");
                         continue;
@@ -107,6 +143,7 @@ class SeedDrainCommand extends Command
 
                     if ($exitCode === self::SUCCESS) {
                         $executedCountByQueue[$queue] = ($executedCountByQueue[$queue] ?? 0) + 1;
+                        $events->dispatch(new SeederSucceeded($queue, $seeder));
                         continue;
                     }
 
@@ -117,6 +154,7 @@ class SeedDrainCommand extends Command
                     ];
 
                     $this->error("  - failed $seeder (exit $exitCode)");
+                    $events->dispatch(new SeederFailed($queue, $seeder, $exitCode));
 
                     if (! $continueOnFailure) {
                         break 2;
@@ -133,6 +171,14 @@ class SeedDrainCommand extends Command
             $this->newLine();
             if ($dryRun) {
                 $this->info('Dry-run completed. No seeders were executed.');
+                $events->dispatch(new SeedDrainFinished(
+                    status: 'dry-run',
+                    queues: $targetQueues,
+                    executedCountByQueue: $executedCountByQueue,
+                    skippedCountByQueue: $skippedCountByQueue,
+                    failed: $failed,
+                    dryRun: $dryRun,
+                ));
 
                 return self::SUCCESS;
             }
@@ -143,12 +189,28 @@ class SeedDrainCommand extends Command
                 foreach ($failed as $item) {
                     $this->line("  - [{$item['queue']}] {$item['seeder']} (exit {$item['exit_code']})");
                 }
+                $events->dispatch(new SeedDrainFinished(
+                    status: 'failed',
+                    queues: $targetQueues,
+                    executedCountByQueue: $executedCountByQueue,
+                    skippedCountByQueue: $skippedCountByQueue,
+                    failed: $failed,
+                    dryRun: $dryRun,
+                ));
 
                 return self::FAILURE;
             }
 
             $total = array_sum($executedCountByQueue);
             $this->info("Seed drain completed successfully. Executed $total seeder(s).");
+            $events->dispatch(new SeedDrainFinished(
+                status: 'success',
+                queues: $targetQueues,
+                executedCountByQueue: $executedCountByQueue,
+                skippedCountByQueue: $skippedCountByQueue,
+                failed: $failed,
+                dryRun: $dryRun,
+            ));
 
             return self::SUCCESS;
         } finally {
