@@ -88,6 +88,25 @@ readonly class QueueManager
     }
 
     /**
+     * @param  array<int, string>  $seeders
+     */
+    public function set(string $queue, array $seeders): void
+    {
+        $queue = $this->normalizeQueue($queue);
+        $seeders = $this->sanitizeSeeders($seeders);
+
+        $queues = $this->store->getAll();
+
+        if ($seeders === []) {
+            unset($queues[$queue]);
+        } else {
+            $queues[$queue] = array_values($seeders);
+        }
+
+        $this->store->putAll($queues);
+    }
+
+    /**
      * @param  array<int, string>  $raw
      * @return array<int, string>
      */

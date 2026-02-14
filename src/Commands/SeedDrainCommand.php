@@ -108,6 +108,7 @@ class SeedDrainCommand extends Command
 
             $executedCountByQueue = [];
             $skippedCountByQueue = [];
+            $succeededIndexesByQueue = [];
             $failed = [];
 
             foreach ($plannedByQueue as $queue => $seeders) {
@@ -118,7 +119,7 @@ class SeedDrainCommand extends Command
                 $this->newLine();
                 $this->line("Queue <info>$queue</info>:");
 
-                foreach ($seeders as $seeder) {
+                foreach ($seeders as $index => $seeder) {
                     $runningEvent = new SeederRunning($queue, $seeder, $dryRun);
                     $events->dispatch($runningEvent);
 
@@ -136,13 +137,19 @@ class SeedDrainCommand extends Command
 
                     $this->line("  - running $seeder");
 
-                    $exitCode = $this->call('db:seed', [
-                        '--class' => $seeder,
-                        '--force' => (bool) $this->option('force'),
-                    ]);
+                    try {
+                        $exitCode = $this->call('db:seed', [
+                            '--class' => $seeder,
+                            '--force' => (bool) $this->option('force'),
+                        ]);
+                    } catch (Throwable $exception) {
+                        $exitCode = self::FAILURE;
+                        $this->error('    Exception: '.$exception->getMessage());
+                    }
 
                     if ($exitCode === self::SUCCESS) {
                         $executedCountByQueue[$queue] = ($executedCountByQueue[$queue] ?? 0) + 1;
+                        $succeededIndexesByQueue[$queue][$index] = true;
                         $events->dispatch(new SeederSucceeded($queue, $seeder));
                         continue;
                     }
@@ -163,8 +170,19 @@ class SeedDrainCommand extends Command
             }
 
             if (! $dryRun) {
-                foreach ($executedCountByQueue as $queue => $executedCount) {
-                    $manager->consume($queue, $executedCount);
+                foreach ($plannedByQueue as $queue => $plannedSeeders) {
+                    $successfulIndexes = $succeededIndexesByQueue[$queue] ?? [];
+                    $remainingSeeders = [];
+
+                    foreach ($plannedSeeders as $index => $plannedSeeder) {
+                        if (isset($successfulIndexes[$index])) {
+                            continue;
+                        }
+
+                        $remainingSeeders[] = $plannedSeeder;
+                    }
+
+                    $manager->set($queue, $remainingSeeders);
                 }
             }
 
