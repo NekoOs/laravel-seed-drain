@@ -19,7 +19,7 @@ readonly class QueueManager
 
         $queues = $this->store->getAll();
         $existing = $queues[$queue] ?? [];
-        $queues[$queue] = $this->dedupe(array_merge($existing, $seeders));
+        $queues[$queue] = array_values(array_merge($existing, $seeders));
 
         $this->store->putAll($queues);
     }
@@ -61,15 +61,11 @@ readonly class QueueManager
         $this->store->putAll($queues);
     }
 
-    /**
-     * @param  array<int, string>  $seeders
-     */
-    public function remove(string $queue, array $seeders): void
+    public function consume(string $queue, int $count): void
     {
         $queue = $this->normalizeQueue($queue);
-        $seeders = $this->sanitizeSeeders($seeders);
 
-        if ($seeders === []) {
+        if ($count <= 0) {
             return;
         }
 
@@ -80,10 +76,7 @@ readonly class QueueManager
             return;
         }
 
-        $remaining = array_values(array_filter(
-            $current,
-            static fn (string $class): bool => ! in_array($class, $seeders, true)
-        ));
+        $remaining = array_values(array_slice($current, $count));
 
         if ($remaining === []) {
             unset($queues[$queue]);
@@ -157,6 +150,6 @@ readonly class QueueManager
             }
         }
 
-        return $this->dedupe($items);
+        return $items;
     }
 }

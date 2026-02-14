@@ -12,6 +12,7 @@ class SeedDrainCommand extends Command
 
     protected $signature = 'seed:drain
         {--queue=* : Target queue(s). Supports repeated option and CSV. Use "all" to drain all queues}
+        {--dedupe : Remove duplicate seeder classes from the queue before draining}
         {--dry-run : Show what would run without executing}
         {--clear : Clear target queue(s) without executing}
         {--continue-on-failure : Continue executing seeders after a failure}
@@ -27,6 +28,7 @@ class SeedDrainCommand extends Command
 
         $targetQueues = $manager->normalizeQueueList((array) $this->option('queue'));
         $continueOnFailure = (bool) $this->option('continue-on-failure');
+        $dedupe = (bool) $this->option('dedupe');
         $dryRun = (bool) $this->option('dry-run');
 
         if ($this->option('clear')) {
@@ -40,7 +42,21 @@ class SeedDrainCommand extends Command
 
         $plannedByQueue = [];
         foreach ($targetQueues as $queue) {
-            $plannedByQueue[$queue] = $manager->all($queue);
+            $seeders = $manager->all($queue);
+
+            if ($dedupe) {
+                $seeders = array_values(array_unique($seeders));
+
+                if (! $dryRun) {
+                    $manager->clear($queue);
+
+                    if ($seeders !== []) {
+                        $manager->add($queue, ...$seeders);
+                    }
+                }
+            }
+
+            $plannedByQueue[$queue] = $seeders;
         }
 
         if (collect($plannedByQueue)->flatten()->isEmpty()) {
@@ -51,7 +67,7 @@ class SeedDrainCommand extends Command
 
         $this->line('Selected queues: <info>'.implode(', ', $targetQueues).'</info>');
 
-        $executedByQueue = [];
+        $executedCountByQueue = [];
         $failed = [];
 
         foreach ($plannedByQueue as $queue => $seeders) {
@@ -76,7 +92,7 @@ class SeedDrainCommand extends Command
                 ]);
 
                 if ($exitCode === self::SUCCESS) {
-                    $executedByQueue[$queue][] = $seeder;
+                    $executedCountByQueue[$queue] = ($executedCountByQueue[$queue] ?? 0) + 1;
                     continue;
                 }
 
@@ -95,8 +111,8 @@ class SeedDrainCommand extends Command
         }
 
         if (! $dryRun) {
-            foreach ($executedByQueue as $queue => $executedSeeders) {
-                $manager->remove($queue, $executedSeeders);
+            foreach ($executedCountByQueue as $queue => $executedCount) {
+                $manager->consume($queue, $executedCount);
             }
         }
 
@@ -117,7 +133,7 @@ class SeedDrainCommand extends Command
             return self::FAILURE;
         }
 
-        $total = collect($executedByQueue)->flatten()->count();
+        $total = array_sum($executedCountByQueue);
         $this->info("Seed drain completed successfully. Executed $total seeder(s).");
 
         return self::SUCCESS;

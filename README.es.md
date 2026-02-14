@@ -58,6 +58,8 @@ SeedQueue::on('demo')->add(
 );
 ```
 
+Por defecto, los seeders duplicados se conservan en la cola y se ejecutan en orden.
+
 ## Ejemplo en Migración
 
 ```php
@@ -91,6 +93,7 @@ Opciones sugeridas:
 - `--queue=core --queue=demo` (repetible)
 - `--queue=core,demo` (CSV)
 - `--queue=all`
+- `--dedupe` (elimina duplicados antes de drenar)
 - `--dry-run`
 - `--clear`
 - `--continue-on-failure`
@@ -110,6 +113,9 @@ php artisan seed:drain --queue=all --force
 
 # Solo inspección
 php artisan seed:drain --queue=core --dry-run
+
+# Drenar limpiando duplicados
+php artisan seed:drain --queue=core --dedupe --force
 ```
 
 ## Automatización Recomendada
