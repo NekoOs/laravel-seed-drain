@@ -50,6 +50,8 @@ Ejecuta migraciones:
 php artisan migrate
 ```
 
+Para guías de contribución y desarrollo local, revisa `CONTRIBUTING.md`.
+
 ## API Pública Propuesta
 
 Uso normal (cola `default`):

@@ -50,6 +50,8 @@ Run migrations:
 php artisan migrate
 ```
 
+For contribution and local development guidelines, see `CONTRIBUTING.md`.
+
 ## Proposed Public API
 
 Default usage (`default` queue):
