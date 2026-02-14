@@ -1,5 +1,7 @@
 # Laravel Seed Drain
 
+[![CI Checks (Package)](https://github.com/nekoos/laravel-seed-drain/actions/workflows/ci.checks.ci.enforce.yml/badge.svg)](https://github.com/nekoos/laravel-seed-drain/actions/workflows/ci.checks.ci.enforce.yml)
+
 **Idiomas:** [English](README.md) | Español
 
 Ejecución incremental de seeders alineada con migraciones.
