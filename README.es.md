@@ -1,6 +1,6 @@
 # Laravel Seed Drain
 
-[![CI Checks (Package)](https://github.com/nekoos/laravel-seed-drain/actions/workflows/ci.checks.ci.enforce.yml/badge.svg)](https://github.com/nekoos/laravel-seed-drain/actions/workflows/ci.checks.ci.enforce.yml)
+[![CI Checks](https://github.com/nekoos/laravel-seed-drain/actions/workflows/ci.checks.ci.enforce.yml/badge.svg)](https://github.com/nekoos/laravel-seed-drain/actions/workflows/ci.checks.ci.enforce.yml)
 
 **Idiomas:** [English](README.md) | Español
 
@@ -32,6 +32,14 @@ Después ejecutas un comando dedicado para drenarla.
 ```bash
 php artisan migrate --force
 php artisan seed:drain --force
+```
+
+## Instalación
+
+Instala el paquete vía Composer:
+
+```bash
+composer require nekoos/laravel-seed-drain:^1.0
 ```
 
 ## Configuración
