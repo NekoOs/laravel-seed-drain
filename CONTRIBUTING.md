@@ -42,3 +42,7 @@ Use Laravel Pint from the host project or your own workflow before opening a PR.
 - Keep behavior deterministic and explicit.
 - Preserve queue execution order guarantees.
 - Favor backward-compatible changes when possible.
+
+## Release Process
+
+Use `.github/RELEASE_TEMPLATE.md` as the canonical checklist for tagging and Packagist publication.
