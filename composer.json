@@ -2,7 +2,6 @@
   "name": "nekoos/laravel-seed-drain",
   "description": "Incremental seed execution aligned with migrations, without extra schema.",
   "type": "library",
-  "version": "0.1.0",
   "license": "MIT",
   "require": {
     "php": "^8.2",
