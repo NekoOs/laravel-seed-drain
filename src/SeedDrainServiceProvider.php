@@ -7,6 +7,7 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use NekoOs\LaravelSeedDrain\Commands\SeedDrainCommand;
+use NekoOs\LaravelSeedDrain\Commands\SeedDrainDoctorCommand;
 use NekoOs\LaravelSeedDrain\Core\Contracts\QueueStoreInterface;
 use NekoOs\LaravelSeedDrain\Core\QueueManager;
 use NekoOs\LaravelSeedDrain\Laravel\CacheQueueStore;
@@ -71,6 +72,7 @@ class SeedDrainServiceProvider extends ServiceProvider
         if ($this->app->runningInConsole()) {
             $this->commands([
                 SeedDrainCommand::class,
+                SeedDrainDoctorCommand::class,
             ]);
         }
     }

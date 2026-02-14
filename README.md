@@ -147,6 +147,18 @@ php artisan seed:drain --queue=core --lock-store=database --lock-seconds=600 --f
 php artisan seed:drain --queue=core --no-lock --force
 ```
 
+## `seed:drain:doctor` Command
+
+Use diagnostics to validate the active queue store, lock setup, and queued items:
+
+```bash
+# Inspect default queue selection
+php artisan seed:drain:doctor
+
+# Inspect specific queue set
+php artisan seed:drain:doctor --queue=core --queue=demo
+```
+
 ## Recommended Automation
 
 Development:

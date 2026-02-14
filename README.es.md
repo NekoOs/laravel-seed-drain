@@ -147,6 +147,18 @@ php artisan seed:drain --queue=core --lock-store=database --lock-seconds=600 --f
 php artisan seed:drain --queue=core --no-lock --force
 ```
 
+## Comando `seed:drain:doctor`
+
+Usa el diagnóstico para validar store activo, lock y estado de colas:
+
+```bash
+# Inspeccionar selección de colas por defecto
+php artisan seed:drain:doctor
+
+# Inspeccionar un conjunto específico de colas
+php artisan seed:drain:doctor --queue=core --queue=demo
+```
+
 ## Automatización Recomendada
 
 Desarrollo:
