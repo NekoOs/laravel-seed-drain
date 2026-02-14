@@ -114,6 +114,9 @@ Opciones sugeridas:
 - `--queue=core,demo` (CSV)
 - `--queue=all`
 - `--dedupe` (fallback opcional: compacta duplicados antes de drenar)
+- `--no-lock` (desactiva lock de ejecución para esta corrida)
+- `--lock-store=...` (store de cache usado por el lock)
+- `--lock-seconds=...` (TTL del lock)
 - `--dry-run`
 - `--clear`
 - `--continue-on-failure`
@@ -136,6 +139,12 @@ php artisan seed:drain --queue=core --dry-run
 
 # Drenar limpiando duplicados
 php artisan seed:drain --queue=core --dedupe --force
+
+# Usar lock en un store de cache específico
+php artisan seed:drain --queue=core --lock-store=database --lock-seconds=600 --force
+
+# Desactivar lock explícitamente
+php artisan seed:drain --queue=core --no-lock --force
 ```
 
 ## Automatización Recomendada

@@ -76,4 +76,25 @@ return [
     |
     */
     'database_key' => env('SEED_DRAIN_DB_KEY', 'default'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Lock Store
+    |--------------------------------------------------------------------------
+    |
+    | Cache store used for seed:drain execution locks.
+    | Null/empty means the application's default cache store.
+    |
+    */
+    'lock_store' => env('SEED_DRAIN_LOCK_STORE'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Lock Seconds
+    |--------------------------------------------------------------------------
+    |
+    | TTL used by execution locks when running seed:drain.
+    |
+    */
+    'lock_seconds' => (int) env('SEED_DRAIN_LOCK_SECONDS', 300),
 ];
