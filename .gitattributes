@@ -1,0 +1,7 @@
+/.github export-ignore
+/tests export-ignore
+/phpunit.xml export-ignore
+/pest.xml export-ignore
+/.editorconfig export-ignore
+/.gitignore export-ignore
+/CONTRIBUTING.md export-ignore

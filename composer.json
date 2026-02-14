@@ -30,6 +30,17 @@
   "scripts": {
     "test": "pest --compact"
   },
+  "archive": {
+    "exclude": [
+      "/.github",
+      "/tests",
+      "/phpunit.xml",
+      "/pest.xml",
+      "/.editorconfig",
+      "/.gitignore",
+      "/CONTRIBUTING.md"
+    ]
+  },
   "extra": {
     "laravel": {
       "providers": [
