@@ -40,6 +40,11 @@
       "/CONTRIBUTING.md"
     ]
   },
+  "config": {
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    }
+  },
   "extra": {
     "laravel": {
       "providers": [
@@ -48,10 +53,5 @@
     }
   },
   "minimum-stability": "stable",
-  "prefer-stable": true,
-  "config": {
-    "allow-plugins": {
-      "pestphp/pest-plugin": true
-    }
-  }
+  "prefer-stable": true
 }
