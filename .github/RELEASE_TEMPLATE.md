@@ -21,3 +21,4 @@
 
 - Do not version `composer.lock` for this library package.
 - Keep `composer.json` `version` key unset; use Git tags as source of truth.
+- First stable public release for this package is `v1.0.0`.
