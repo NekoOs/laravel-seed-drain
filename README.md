@@ -2,7 +2,7 @@
 
 **Languages:** English | [Español](README.es.md)
 
-Incremental seed execution aligned with migrations, without extra schema.
+Incremental seed execution aligned with migrations.
 
 `artisan migrate --seed` is useful for initial bootstrap, but it falls short in continuous automation workflows:
 
@@ -10,7 +10,9 @@ Incremental seed execution aligned with migrations, without extra schema.
 - Seeders do not provide that same control by default.
 - In repeated deployments, `db:seed` can be hard to scope to the right moment.
 
-`laravel-seed-drain` simplifies this with an explicit temporary seeder queue, without creating additional database tables.
+`laravel-seed-drain` simplifies this with an explicit temporary seeder queue.
+By default, it does not require additional database tables.
+Optionally, it can persist queue state in a dedicated database table.
 
 ## What Problem It Solves
 
@@ -28,6 +30,24 @@ Then execute a dedicated command to drain them.
 ```bash
 php artisan migrate --force
 php artisan seed:drain --force
+```
+
+## Setup
+
+Publish package files when you need to customize them:
+
+```bash
+# Publish configuration
+php artisan vendor:publish --tag=seed-drain-config
+
+# Publish package migrations (including seed_drain_queues)
+php artisan vendor:publish --tag=seed-drain-migrations
+```
+
+Run migrations:
+
+```bash
+php artisan migrate
 ```
 
 ## Proposed Public API
@@ -93,7 +113,7 @@ Suggested options:
 - `--queue=core --queue=demo` (repeatable)
 - `--queue=core,demo` (CSV)
 - `--queue=all`
-- `--dedupe` (remove duplicates before draining)
+- `--dedupe` (optional fallback: compact duplicates before draining)
 - `--dry-run`
 - `--clear`
 - `--continue-on-failure`
@@ -145,7 +165,34 @@ php artisan seed:drain --queue=default --force
 
 - Make seeders idempotent (`upsert`, `updateOrCreate`, `firstOrCreate`).
 - Keep demo seeders separate from functional seeders.
+- Treat `--dedupe` as a discretionary fallback, not as the default workflow.
 - Use `--dry-run` in CI when you need auditability before execution.
+
+## Queue Persistence
+
+- `SEED_DRAIN_STORE=cache` uses Laravel cache (default).
+- `SEED_DRAIN_STORE=file` persists queue state to a file path.
+- `SEED_DRAIN_STORE=database` persists queue state in a database table.
+- In deploy environments where cache can be reset, prefer `file` or a persistent cache backend.
+- Configure file path with `SEED_DRAIN_FILE_PATH` (ideally a persistent/shared path).
+
+When using `SEED_DRAIN_STORE=cache`, persistence depends on the selected cache store:
+
+- Redis: set `SEED_DRAIN_CACHE_STORE=redis` (or your Redis-backed cache store name).
+- Database cache table: set `SEED_DRAIN_CACHE_STORE=database`.
+- Any custom Laravel cache store: set `SEED_DRAIN_CACHE_STORE` to that store name.
+
+When using `SEED_DRAIN_STORE=database`:
+
+- Default table is `seed_drain_queues`.
+- Override table with `SEED_DRAIN_DB_TABLE`.
+- Override connection with `SEED_DRAIN_DB_CONNECTION`.
+- Override logical queue key with `SEED_DRAIN_DB_KEY`.
+- The package ships a migration for this table and auto-loads it.
+- The database store also creates the table lazily if it does not exist yet.
+
+Custom queue persistence is also supported by binding your own implementation of
+`NekoOs\LaravelSeedDrain\Core\Contracts\QueueStoreInterface` in the container.
 
 ## Status
 

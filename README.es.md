@@ -2,7 +2,7 @@
 
 **Idiomas:** [English](README.md) | Español
 
-Ejecución incremental de seeders alineada con migraciones, sin esquema adicional.
+Ejecución incremental de seeders alineada con migraciones.
 
 `artisan migrate --seed` es útil para el bootstrap inicial, pero se queda corto en automatizaciones continuas:
 
@@ -10,7 +10,9 @@ Ejecución incremental de seeders alineada con migraciones, sin esquema adiciona
 - Los seeders no tienen ese mismo control por defecto.
 - En despliegues repetidos, `db:seed` puede ser difícil de acotar al momento correcto.
 
-`laravel-seed-drain` simplifica este flujo con una cola temporal y explícita de seeders, sin crear tablas adicionales.
+`laravel-seed-drain` simplifica este flujo con una cola temporal y explícita de seeders.
+Por defecto, no requiere tablas adicionales.
+Opcionalmente, puede persistir el estado en una tabla dedicada.
 
 ## Qué Problema Resuelve
 
@@ -28,6 +30,24 @@ Después ejecutas un comando dedicado para drenarla.
 ```bash
 php artisan migrate --force
 php artisan seed:drain --force
+```
+
+## Configuración
+
+Publica los archivos del paquete cuando necesites personalizarlos:
+
+```bash
+# Publicar configuración
+php artisan vendor:publish --tag=seed-drain-config
+
+# Publicar migraciones del paquete (incluye seed_drain_queues)
+php artisan vendor:publish --tag=seed-drain-migrations
+```
+
+Ejecuta migraciones:
+
+```bash
+php artisan migrate
 ```
 
 ## API Pública Propuesta
@@ -93,7 +113,7 @@ Opciones sugeridas:
 - `--queue=core --queue=demo` (repetible)
 - `--queue=core,demo` (CSV)
 - `--queue=all`
-- `--dedupe` (elimina duplicados antes de drenar)
+- `--dedupe` (fallback opcional: compacta duplicados antes de drenar)
 - `--dry-run`
 - `--clear`
 - `--continue-on-failure`
@@ -145,7 +165,34 @@ php artisan seed:drain --queue=default --force
 
 - Haz seeders idempotentes (`upsert`, `updateOrCreate`, `firstOrCreate`).
 - Separa seeders de demo de seeders funcionales.
+- Usa `--dedupe` solo como herramienta de contingencia, no como flujo por defecto.
 - Usa `--dry-run` en CI cuando necesites auditar antes de ejecutar.
+
+## Persistencia de la Cola
+
+- `SEED_DRAIN_STORE=cache` usa cache de Laravel (por defecto).
+- `SEED_DRAIN_STORE=file` persiste la cola en un archivo.
+- `SEED_DRAIN_STORE=database` persiste la cola en una tabla de base de datos.
+- En despliegues donde la cache puede reiniciarse, prefiere `file` o un backend de cache persistente.
+- Configura la ruta con `SEED_DRAIN_FILE_PATH` (idealmente en una ruta persistente/compartida).
+
+Cuando usas `SEED_DRAIN_STORE=cache`, la persistencia depende del store de cache seleccionado:
+
+- Redis: usa `SEED_DRAIN_CACHE_STORE=redis` (o el nombre de tu store basado en Redis).
+- Tabla `cache` en base de datos: usa `SEED_DRAIN_CACHE_STORE=database`.
+- Cualquier store de cache custom de Laravel: usa `SEED_DRAIN_CACHE_STORE` con ese nombre.
+
+Cuando usas `SEED_DRAIN_STORE=database`:
+
+- La tabla por defecto es `seed_drain_queues`.
+- Puedes cambiar la tabla con `SEED_DRAIN_DB_TABLE`.
+- Puedes cambiar la conexión con `SEED_DRAIN_DB_CONNECTION`.
+- Puedes cambiar la clave lógica con `SEED_DRAIN_DB_KEY`.
+- El paquete incluye una migración para esta tabla y la carga automáticamente.
+- El store de base de datos también crea la tabla de forma lazy si aún no existe.
+
+También puedes tener persistencia totalmente custom enlazando tu propia implementación
+de `NekoOs\LaravelSeedDrain\Core\Contracts\QueueStoreInterface` en el contenedor.
 
 ## Estado
 
